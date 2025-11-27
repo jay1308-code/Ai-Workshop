@@ -1,0 +1,197 @@
+# Workshop Presentation Guide: RAG & Agentic AI
+# Use this file to build your PPT slides.
+# Format: "Concept to Explain" -> "Code to Show"
+
+================================================================================
+DAY 1: FOUNDATIONS OF RAG
+================================================================================
+
+--- SESSION 2: TALKING TO LLMS (The Pizza Shop) ---
+
+[SLIDE: The API Analogy]
+Concept:
+"Imagine a Pizza Shop.
+- You are the Customer (User).
+- The Kitchen is the LLM (Cooks the answer).
+- The Waiter is the API (Takes your order to the kitchen and brings the pizza back).
+You don't need to know how to cook pizza; you just need to know how to order."
+
+[SLIDE: The Code]
+Code to Show:
+```python
+from langchain_groq import ChatGroq
+
+# Initialize the "Kitchen" (LLM)
+llm = ChatGroq(
+    api_key="your_key",
+    model="llama-3",
+    temperature=0.7 # Creativity: 0 = Robot, 1 = Poet
+)
+
+# Place an Order
+response = llm.invoke("Tell me a joke about coding.")
+print(response.content)
+```
+
+--------------------------------------------------------------------------------
+
+--- SESSION 3: DOCUMENT LOADERS (Feeding the Brain) ---
+
+[SLIDE: The "Brain in a Jar" Problem]
+Concept:
+"An LLM is like a brain in a jar. It only knows what it was trained on (its memory).
+If you ask it about your specific company documents, it doesn't know them.
+We need to 'feed' it new information. Document Loaders are like giving the AI a textbook to read."
+
+[SLIDE: The Code]
+Code to Show:
+```python
+from langchain_community.document_loaders import PyPDFLoader
+
+# Load the "Textbook"
+loader = PyPDFLoader("my_document.pdf")
+docs = loader.load()
+
+print(f"Loaded {len(docs)} pages.")
+print(docs[0].page_content) # Read the first page
+```
+
+--------------------------------------------------------------------------------
+
+--- SESSION 4: TEXT SPLITTING (The Cake Analogy) ---
+
+[SLIDE: The Cake Problem]
+Concept:
+"You can't eat a whole cake in one bite. You will choke.
+Similarly, you can't feed a 500-page book to an LLM in one go (Token Limits).
+We need to slice the cake into small pieces (Chunks).
+We also need 'Overlap' (a little bit of the previous slice) so we don't cut a sentence in half."
+
+[SLIDE: The Code]
+Code to Show:
+```python
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+
+# The Knife
+splitter = RecursiveCharacterTextSplitter(
+    chunk_size=1000,  # Size of each slice
+    chunk_overlap=200 # Overlap to keep context
+)
+
+chunks = splitter.split_documents(docs)
+print(f"Cut the document into {len(chunks)} slices.")
+```
+
+--------------------------------------------------------------------------------
+
+--- SESSION 5: RETRIEVERS (The Librarian) ---
+
+[SLIDE: The Librarian Analogy]
+Concept:
+"Now we have 1,000 slices of text. When I ask a question, how do I find the right one?
+I don't want to read all 1,000 slices.
+I need a Librarian (Retriever).
+I ask the Librarian: 'Tell me about History.'
+The Librarian runs to the shelf, picks the 3 most relevant pages, and gives them to me."
+
+[SLIDE: The Code]
+Code to Show:
+```python
+from langchain_community.vectorstores import Chroma
+
+# Store the slices in a Library (Vector Database)
+vectorstore = Chroma.from_documents(documents=chunks, embedding=embeddings)
+
+# Hire a Librarian
+retriever = vectorstore.as_retriever(search_kwargs={"k": 2}) # Get top 2 matches
+
+# Ask the Librarian
+docs = retriever.invoke("What is the history of AI?")
+```
+
+--------------------------------------------------------------------------------
+
+--- SESSION 6: RAG (The Open Book Exam) ---
+
+[SLIDE: RAG = Open Book Exam]
+Concept:
+"Regular LLM Chat = Taking an exam from memory.
+RAG (Retrieval Augmented Generation) = Taking an exam with the textbook open.
+1. You ask a question.
+2. The Retriever finds the relevant page.
+3. The LLM reads that page and answers your question."
+
+[SLIDE: The Code]
+Code to Show:
+```python
+from langchain.chains import RetrievalQA
+
+# Connect the Brain (LLM) with the Librarian (Retriever)
+qa_chain = RetrievalQA.from_chain_type(
+    llm=llm,
+    retriever=retriever
+)
+
+# Take the Exam
+response = qa_chain.invoke({"query": "Who is the captain of MI?"})
+print(response["result"])
+```
+
+================================================================================
+DAY 2: AGENTIC AI
+================================================================================
+
+--- SESSION 1: TOOLS (Giving AI Hands) ---
+
+[SLIDE: Brain vs. Hands]
+Concept:
+"Up until now, our AI could only 'think' (generate text).
+It couldn't 'do' anything (search the web, check weather, run code).
+Tools are like giving the AI hands.
+We can give it a 'Search Tool' (Internet access) or a 'Calculator Tool'."
+
+[SLIDE: The Code]
+Code to Show:
+```python
+from langchain_community.tools import DuckDuckGoSearchRun
+from langchain_core.tools import tool
+
+# 1. Built-in Tool (Search)
+search = DuckDuckGoSearchRun()
+
+# 2. Custom Tool (Math)
+@tool
+def multiply(a: int, b: int) -> int:
+    """Multiplies two numbers."""
+    return a * b
+
+# The AI can now use these!
+```
+
+--------------------------------------------------------------------------------
+
+--- SESSION 3: AGENTS (The Manager) ---
+
+[SLIDE: Chain vs. Agent]
+Concept:
+"A Chain is like a Factory Line: Step A -> Step B -> Step C. It never changes.
+An Agent is like a Manager.
+The Manager looks at the request and *decides* what to do.
+'Oh, you want the weather? I'll use the Weather Tool.'
+'Oh, you want a poem? I'll just write it myself.'
+It has a brain to make decisions."
+
+[SLIDE: The Code]
+Code to Show:
+```python
+from langchain.agents import create_react_agent, AgentExecutor
+
+# Create the Manager (Agent)
+agent = create_react_agent(llm=llm, tools=[search, multiply], prompt=prompt)
+
+# The Runtime (Executor)
+agent_executor = AgentExecutor(agent=agent, tools=[search, multiply])
+
+# The Manager decides what to do
+agent_executor.invoke({"input": "Search for the weather in NY and then multiply the temperature by 2."})
+```
